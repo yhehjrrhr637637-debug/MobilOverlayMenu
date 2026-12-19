@@ -15,13 +15,15 @@ jobs:
         run: unzip -o MobilOverlayMenu_Android_Project.zip -d project
 
       - name: Set up Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up Gradle (sabit surum)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
 
       - name: Install Android SDK packages
         run: |
@@ -33,16 +35,34 @@ jobs:
             echo "sdkmanager not found in Android SDK"
             exit 1
           fi
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build debug APK
         working-directory: project/MobilOverlayMenu
-        run: gradle assembleDebug
+        run: |
+          if [ -f ./gradlew ]; then
+            echo "gradlew bulundu, wrapper kullaniliyor"
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          else
+            echo "gradlew yok, Gradle 8.11.1 kullaniliyor"
+            gradle assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          fi
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx3g
+
+      - name: Upload build log (hata olursa)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: project/MobilOverlayMenu/build.log
+          if-no-files-found: ignore
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MobilOverlayMenu-APK
-          path: project/MobilOverlayMenu/app/build/outputs/apk/debug/app-debug.apk
+          path: project/MobilOverlayMenu/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
