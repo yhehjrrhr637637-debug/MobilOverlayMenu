@@ -60,9 +60,16 @@ jobs:
           path: project/MobilOverlayMenu/build.log
           if-no-files-found: ignore
 
+      - name: Find APK
+        run: |
+          echo "=== Bulunan tum APK dosyalari ==="
+          find project -name "*.apk" -type f
+          echo "=== Proje yapisi (build.gradle dosyalari) ==="
+          find project -maxdepth 3 \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "settings.gradle*" \)
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MobilOverlayMenu-APK
-          path: project/MobilOverlayMenu/app/build/outputs/apk/debug/*.apk
+          path: project/**/build/outputs/apk/**/*.apk
           if-no-files-found: error
